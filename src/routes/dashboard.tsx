@@ -5,21 +5,19 @@ import {
   useRouterState,
 } from "@tanstack/react-router";
 import { cn } from "~/lib/utils";
-import {
-  Settings,
-  LayoutDashboard,
-  ChevronLeft,
-  ChevronRight,
-  Clapperboard,
-} from "lucide-react";
+import { GearSix, SquaresFour, CaretLeft, CaretRight, FilmSlate } from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
 import { authClient } from "~/lib/auth-client";
 import { redirect } from "@tanstack/react-router";
 import { DashboardBackground } from "~/components/DashboardBackground";
 import { useState } from "react";
 import { Button } from "~/components/ui/button";
+import { isAuthBypassed } from "~/config/devAuth";
 
 export const Route = createFileRoute("/dashboard")({
   beforeLoad: async () => {
+    if (isAuthBypassed) return;
+
     const session = await authClient.getSession();
     if (!session) {
       throw redirect({
@@ -34,24 +32,24 @@ export const Route = createFileRoute("/dashboard")({
 interface NavItem {
   title: string;
   href: string;
-  icon: typeof LayoutDashboard;
+  icon: Icon;
 }
 
 const navItems: NavItem[] = [
   {
     title: "Overview",
     href: "/dashboard",
-    icon: LayoutDashboard,
+    icon: SquaresFour,
   },
   {
     title: "Studio",
     href: "/dashboard/studio",
-    icon: Clapperboard,
+    icon: FilmSlate,
   },
   {
     title: "Settings",
     href: "/dashboard/settings",
-    icon: Settings,
+    icon: GearSix,
   },
 ];
 
@@ -84,9 +82,9 @@ function DashboardLayout() {
             onClick={() => setIsCollapsed(!isCollapsed)}
           >
             {isCollapsed ? (
-              <ChevronRight className="h-4 w-4" />
+              <CaretRight size={16} />
             ) : (
-              <ChevronLeft className="h-4 w-4" />
+              <CaretLeft size={16} />
             )}
           </Button>
         </div>
@@ -112,8 +110,9 @@ function DashboardLayout() {
                 title={isCollapsed ? item.title : undefined}
               >
                 <Icon
+                  size={20}
                   className={cn(
-                    "h-5 w-5 transition-transform",
+                    "transition-transform",
                     isActive && "scale-110"
                   )}
                 />

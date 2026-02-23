@@ -1,25 +1,49 @@
 import { useState, useCallback, useRef } from "react";
-import type { ChatMessage, Storyboard, Shot } from "~/types/promo";
+import type { ChatMessage, Storyboard, Shot, SeedanceVersion } from "~/types/promo";
 
-function tryParseStoryboard(content: string): Storyboard | null {
+function tryParseStoryboard(content: string, seedanceVersion: SeedanceVersion = "1.5"): Storyboard | null {
   const jsonMatch = content.match(/```json\s*([\s\S]*?)```/);
   if (!jsonMatch) return null;
+
+  const isV2 = seedanceVersion === "2.0";
+  const maxPerShot = isV2 ? 8 : 6;
+  const maxTotal = isV2 ? 15 : 12;
 
   try {
     const parsed = JSON.parse(jsonMatch[1]);
     if (parsed.shots && Array.isArray(parsed.shots)) {
+      const shots = parsed.shots.map((s: Shot, i: number) => ({
+        id: s.id ?? i + 1,
+        sceneDescription: s.sceneDescription || "",
+        cameraMovement: s.cameraMovement,
+        duration: Math.min(maxPerShot, Math.max(2, s.duration || 3)),
+        transition: s.transition || "cut",
+        prompt: s.prompt || s.sceneDescription || "",
+        audioDescription: s.audioDescription,
+        generateAudio: s.generateAudio ?? true,
+        imageIndex: s.imageIndex,
+        imageRef: s.imageRef,
+      }));
+
+      const totalDuration = Math.min(
+        maxTotal,
+        parsed.totalDuration || shots.reduce((sum: number, s: Shot) => sum + s.duration, 0)
+      );
+
+      const combinedPrompt =
+        parsed.combinedPrompt ||
+        shots
+          .reduce((acc: string, s: Shot) => {
+            return `${acc}${acc ? " " : ""}${s.prompt || s.sceneDescription}`;
+          }, "");
+
       return {
         id: crypto.randomUUID(),
         title: parsed.title || "Untitled Storyboard",
-        shots: parsed.shots.map((s: Shot, i: number) => ({
-          id: s.id ?? i + 1,
-          sceneDescription: s.sceneDescription || "",
-          cameraMovement: s.cameraMovement || "static",
-          duration: Math.min(12, Math.max(2, s.duration || 5)),
-          transition: s.transition || "cut",
-          imageRef: s.imageRef,
-          prompt: s.prompt || s.sceneDescription || "",
-        })),
+        shots,
+        combinedPrompt,
+        totalDuration,
+        seedanceVersion,
         createdAt: Date.now(),
         updatedAt: Date.now(),
       };
@@ -33,10 +57,12 @@ interface UseChatOptions {
   addMessage: (msg: ChatMessage) => void;
   updateLastAssistantMessage: (content: string) => void;
   setStoryboard: (sb: Storyboard) => void;
+  seedanceVersion: SeedanceVersion;
+  imageCount: number;
 }
 
 export function useChat(options: UseChatOptions) {
-  const { messages, addMessage, updateLastAssistantMessage, setStoryboard } =
+  const { messages, addMessage, updateLastAssistantMessage, setStoryboard, seedanceVersion, imageCount } =
     options;
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingContent, setStreamingContent] = useState("");
@@ -45,14 +71,14 @@ export function useChat(options: UseChatOptions) {
   const sendMessage = useCallback(
     async (
       content: string,
-      images?: Array<{ r2Key: string }>
+      images?: ChatMessage["images"]
     ) => {
       // Add user message
       const userMsg: ChatMessage = {
         id: crypto.randomUUID(),
         role: "user",
         content,
-        images: images as ChatMessage["images"],
+        images,
         timestamp: Date.now(),
       };
       addMessage(userMsg);
@@ -86,7 +112,7 @@ export function useChat(options: UseChatOptions) {
         const response = await fetch("/api/chat/stream", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ messages: apiMessages }),
+          body: JSON.stringify({ messages: apiMessages, seedanceVersion, imageCount }),
           signal: abortController.signal,
         });
 
@@ -127,7 +153,7 @@ export function useChat(options: UseChatOptions) {
         updateLastAssistantMessage(fullContent);
 
         // Try to parse storyboard from response
-        const storyboard = tryParseStoryboard(fullContent);
+        const storyboard = tryParseStoryboard(fullContent, seedanceVersion);
         if (storyboard) {
           setStoryboard(storyboard);
         }
@@ -141,7 +167,7 @@ export function useChat(options: UseChatOptions) {
         abortRef.current = null;
       }
     },
-    [messages, addMessage, updateLastAssistantMessage, setStoryboard]
+    [messages, addMessage, updateLastAssistantMessage, setStoryboard, seedanceVersion, imageCount]
   );
 
   const stopStreaming = useCallback(() => {

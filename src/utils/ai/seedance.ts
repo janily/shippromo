@@ -1,9 +1,18 @@
 import { privateEnv } from "~/config/privateEnv";
+import type { SeedanceVersion } from "~/types/promo";
 
-const FAL_ENDPOINT =
-  "https://queue.fal.run/fal-ai/bytedance/seedance/v1/pro/image-to-video";
-const FAL_STATUS_ENDPOINT =
-  "https://queue.fal.run/fal-ai/bytedance/seedance/v1/pro/image-to-video/requests";
+const FAL_ENDPOINTS: Record<SeedanceVersion, string> = {
+  "1.5": "https://queue.fal.run/fal-ai/bytedance/seedance/v1.5/pro/image-to-video",
+  "2.0": "https://queue.fal.run/fal-ai/bytedance/seedance/v2.0/pro/image-to-video",
+};
+
+function getFalEndpoint(version: SeedanceVersion = "1.5") {
+  return FAL_ENDPOINTS[version];
+}
+
+function getFalStatusEndpoint(version: SeedanceVersion = "1.5") {
+  return `${FAL_ENDPOINTS[version]}/requests`;
+}
 
 function falHeaders() {
   return {
@@ -21,17 +30,21 @@ export async function submitVideoGeneration(params: {
   cameraFixed?: boolean;
   seed?: number;
   endImageUrl?: string;
+  generateAudio?: boolean;
+  seedanceVersion?: SeedanceVersion;
 }): Promise<{ requestId: string }> {
-  const response = await fetch(FAL_ENDPOINT, {
+  const response = await fetch(getFalEndpoint(params.seedanceVersion), {
     method: "POST",
     headers: falHeaders(),
     body: JSON.stringify({
       prompt: params.prompt,
       image_url: params.imageUrl,
-      duration: params.duration ?? 5,
+      duration: String(params.duration ?? 5),
       aspect_ratio: params.aspectRatio ?? "16:9",
       resolution: params.resolution ?? "720p",
       camera_fixed: params.cameraFixed ?? false,
+      generate_audio: params.generateAudio ?? true,
+      enable_safety_checker: true,
       ...(params.seed != null && { seed: params.seed }),
       ...(params.endImageUrl && { end_image_url: params.endImageUrl }),
     }),
@@ -46,12 +59,12 @@ export async function submitVideoGeneration(params: {
   return { requestId: data.request_id };
 }
 
-export async function checkVideoStatus(requestId: string): Promise<{
+export async function checkVideoStatus(requestId: string, seedanceVersion?: SeedanceVersion): Promise<{
   status: "IN_QUEUE" | "IN_PROGRESS" | "COMPLETED" | "FAILED";
   progress?: number;
 }> {
   const response = await fetch(
-    `${FAL_STATUS_ENDPOINT}/${requestId}/status`,
+    `${getFalStatusEndpoint(seedanceVersion)}/${requestId}/status`,
     { headers: falHeaders() }
   );
 
@@ -62,12 +75,12 @@ export async function checkVideoStatus(requestId: string): Promise<{
   return response.json();
 }
 
-export async function getVideoResult(requestId: string): Promise<{
+export async function getVideoResult(requestId: string, seedanceVersion?: SeedanceVersion): Promise<{
   videoUrl: string;
   seed: number;
 }> {
   const response = await fetch(
-    `${FAL_STATUS_ENDPOINT}/${requestId}`,
+    `${getFalStatusEndpoint(seedanceVersion)}/${requestId}`,
     { headers: falHeaders() }
   );
 

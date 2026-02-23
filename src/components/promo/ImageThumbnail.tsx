@@ -30,7 +30,7 @@ export function ImageThumbnail({
         />
       ) : (
         <div className="w-full h-full flex items-center justify-center text-xs text-muted-foreground">
-          {image.fileName.slice(0, 8)}
+          {(image.fileName ?? "image").slice(0, 8)}
         </div>
       )}
       {onRemove && (

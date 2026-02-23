@@ -1,35 +1,38 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { generateVideoFn, checkVideoStatusFn } from "~/fn/promo";
-import type { VideoTask, Shot } from "~/types/promo";
+import type { VideoTask } from "~/types/promo";
 
 const POLL_INTERVAL = 3000;
 
 interface UseVideoGenerationOptions {
-  addVideoTask: (task: VideoTask) => void;
+  setVideoTask: (task: VideoTask) => void;
   updateVideoTask: (taskId: string, updates: Partial<VideoTask>) => void;
 }
 
-export function useVideoGeneration(options: UseVideoGenerationOptions) {
-  const { addVideoTask, updateVideoTask } = options;
-  const [activeTasks, setActiveTasks] = useState<Set<string>>(new Set());
-  const pollTimers = useRef<Map<string, ReturnType<typeof setInterval>>>(
-    new Map()
-  );
+export interface GenerateVideoParams {
+  combinedPrompt: string;
+  imageR2Key: string;
+  totalDuration: number;
+  generateAudio: boolean;
+  seedanceVersion?: "1.5" | "2.0";
+}
 
-  // Cleanup timers on unmount
+export function useVideoGeneration(options: UseVideoGenerationOptions) {
+  const { setVideoTask, updateVideoTask } = options;
+  const [isGenerating, setIsGenerating] = useState(false);
+  const pollTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+
   useEffect(() => {
     return () => {
-      for (const timer of pollTimers.current.values()) {
-        clearInterval(timer);
-      }
+      if (pollTimer.current) clearInterval(pollTimer.current);
     };
   }, []);
 
   const pollStatus = useCallback(
-    (taskId: string, requestId: string) => {
+    (taskId: string, requestId: string, seedanceVersion?: "1.5" | "2.0") => {
       const timer = setInterval(async () => {
         try {
-          const result = await checkVideoStatusFn({ data: { requestId } });
+          const result = await checkVideoStatusFn({ data: { requestId, seedanceVersion } });
 
           if (result.status === "completed") {
             updateVideoTask(taskId, {
@@ -38,24 +41,16 @@ export function useVideoGeneration(options: UseVideoGenerationOptions) {
               seed: result.seed,
             });
             clearInterval(timer);
-            pollTimers.current.delete(taskId);
-            setActiveTasks((s) => {
-              const next = new Set(s);
-              next.delete(taskId);
-              return next;
-            });
+            pollTimer.current = null;
+            setIsGenerating(false);
           } else if (result.status === "failed") {
             updateVideoTask(taskId, {
               status: "failed",
               error: "Video generation failed",
             });
             clearInterval(timer);
-            pollTimers.current.delete(taskId);
-            setActiveTasks((s) => {
-              const next = new Set(s);
-              next.delete(taskId);
-              return next;
-            });
+            pollTimer.current = null;
+            setIsGenerating(false);
           } else {
             updateVideoTask(taskId, {
               status: result.status,
@@ -68,42 +63,36 @@ export function useVideoGeneration(options: UseVideoGenerationOptions) {
             error: "Failed to check status",
           });
           clearInterval(timer);
-          pollTimers.current.delete(taskId);
-          setActiveTasks((s) => {
-            const next = new Set(s);
-            next.delete(taskId);
-            return next;
-          });
+          pollTimer.current = null;
+          setIsGenerating(false);
         }
       }, POLL_INTERVAL);
 
-      pollTimers.current.set(taskId, timer);
+      pollTimer.current = timer;
     },
     [updateVideoTask]
   );
 
   const generateVideo = useCallback(
-    async (shot: Shot) => {
-      if (!shot.imageRef) {
-        throw new Error("Shot must have an image reference");
-      }
-
+    async (params: GenerateVideoParams) => {
       const taskId = crypto.randomUUID();
       const task: VideoTask = {
         id: taskId,
-        shotId: shot.id,
         status: "pending",
       };
 
-      addVideoTask(task);
-      setActiveTasks((s) => new Set(s).add(taskId));
+      setVideoTask(task);
+      setIsGenerating(true);
 
       try {
+        const maxDuration = params.seedanceVersion === "2.0" ? 15 : 12;
         const result = await generateVideoFn({
           data: {
-            prompt: shot.prompt || shot.sceneDescription,
-            imageR2Key: shot.imageRef,
-            duration: shot.duration,
+            prompt: params.combinedPrompt,
+            imageR2Key: params.imageR2Key,
+            duration: Math.min(maxDuration, params.totalDuration),
+            generateAudio: params.generateAudio,
+            seedanceVersion: params.seedanceVersion,
           },
         });
 
@@ -112,25 +101,20 @@ export function useVideoGeneration(options: UseVideoGenerationOptions) {
           falRequestId: result.requestId,
         });
 
-        pollStatus(taskId, result.requestId);
+        pollStatus(taskId, result.requestId, params.seedanceVersion);
       } catch (err) {
         updateVideoTask(taskId, {
           status: "failed",
           error: err instanceof Error ? err.message : "Submit failed",
         });
-        setActiveTasks((s) => {
-          const next = new Set(s);
-          next.delete(taskId);
-          return next;
-        });
+        setIsGenerating(false);
       }
     },
-    [addVideoTask, updateVideoTask, pollStatus]
+    [setVideoTask, updateVideoTask, pollStatus]
   );
 
   return {
     generateVideo,
-    isGenerating: activeTasks.size > 0,
-    activeTaskCount: activeTasks.size,
+    isGenerating,
   };
 }

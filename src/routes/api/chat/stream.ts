@@ -1,26 +1,27 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { streamGeminiChat } from "~/utils/ai/gemini";
 import {
-  STORYBOARD_SYSTEM_PROMPT,
+  buildSystemPrompt,
   buildMessagesForGemini,
 } from "~/utils/ai/prompts";
 import { getStorage } from "~/utils/storage";
+import type { SeedanceVersion } from "~/types/promo";
 
 export const Route = createFileRoute("/api/chat/stream")({
   server: {
     handlers: {
       POST: async ({ request }) => {
         const body = await request.json();
-        const { messages, images } = body as {
+        const { messages, seedanceVersion = "1.5", imageCount = 0 } = body as {
           messages: Array<{
             role: string;
             content: string;
             images?: Array<{ r2Key: string }>;
           }>;
-          images?: Array<{ r2Key: string }>;
+          seedanceVersion?: SeedanceVersion;
+          imageCount?: number;
         };
 
-        // Convert R2 keys to presigned URLs for the latest message's images
         const { storage } = getStorage();
         const processedMessages: Array<{
           role: string;
@@ -43,11 +44,11 @@ export const Route = createFileRoute("/api/chat/stream")({
           });
         }
 
+        const systemPrompt = buildSystemPrompt({ seedanceVersion: seedanceVersion as SeedanceVersion, imageCount });
         const geminiMessages = buildMessagesForGemini(
-          STORYBOARD_SYSTEM_PROMPT,
+          systemPrompt,
           processedMessages
         );
-
         const stream = await streamGeminiChat(geminiMessages);
 
         return new Response(stream, {

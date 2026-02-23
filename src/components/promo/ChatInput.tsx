@@ -2,14 +2,15 @@ import { useState, useRef, type KeyboardEvent } from "react";
 import { Button } from "~/components/ui/button";
 import { Textarea } from "~/components/ui/textarea";
 import { ImageThumbnail } from "./ImageThumbnail";
-import { Send, ImagePlus, Square } from "lucide-react";
+import { PaperPlaneRight, ImageSquare, Stop } from "@phosphor-icons/react";
 import type { UploadedImage } from "~/types/promo";
 
 interface ChatInputProps {
-  onSend: (content: string, images?: Array<{ r2Key: string }>) => void;
+  onSend: (content: string, images?: UploadedImage[]) => void;
   onUploadImages: (files: File[]) => Promise<UploadedImage[]>;
   isStreaming: boolean;
   isUploading: boolean;
+  hasImages: boolean;
   onStop: () => void;
 }
 
@@ -18,6 +19,7 @@ export function ChatInput({
   onUploadImages,
   isStreaming,
   isUploading,
+  hasImages,
   onStop,
 }: ChatInputProps) {
   const [input, setInput] = useState("");
@@ -28,12 +30,7 @@ export function ChatInput({
     const trimmed = input.trim();
     if (!trimmed && pendingImages.length === 0) return;
 
-    const images =
-      pendingImages.length > 0
-        ? pendingImages.map((img) => ({ r2Key: img.r2Key }))
-        : undefined;
-
-    onSend(trimmed, images);
+    onSend(trimmed, pendingImages.length > 0 ? pendingImages : undefined);
     setInput("");
     setPendingImages([]);
   };
@@ -93,14 +90,14 @@ export function ChatInput({
           aria-label="Attach images"
           className="flex-shrink-0"
         >
-          <ImagePlus className="w-5 h-5" />
+          <ImageSquare size={20} />
         </Button>
 
         <Textarea
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Describe your product and promo vision..."
+          placeholder={hasImages ? "Describe your product and promo vision..." : "Upload product images first, or type to start..."}
           className="min-h-[44px] max-h-[160px] resize-none"
           rows={1}
         />
@@ -114,7 +111,7 @@ export function ChatInput({
             aria-label="Stop generating"
             className="flex-shrink-0"
           >
-            <Square className="w-4 h-4" />
+            <Stop size={16} />
           </Button>
         ) : (
           <Button
@@ -125,7 +122,7 @@ export function ChatInput({
             aria-label="Send message"
             className="flex-shrink-0"
           >
-            <Send className="w-4 h-4" />
+            <PaperPlaneRight size={16} />
           </Button>
         )}
       </div>

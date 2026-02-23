@@ -1,15 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { buttonVariants } from "~/components/ui/button";
 import {
-  Upload,
-  MessageSquare,
-  Film,
+  UploadSimple,
+  ChatCircle,
+  FilmStrip,
   Play,
   ArrowRight,
-  Sparkles,
+  Sparkle,
   Camera,
-  Clapperboard,
-} from "lucide-react";
+  FilmSlate,
+} from "@phosphor-icons/react";
 
 export const Route = createFileRoute("/")({
   component: Home,
@@ -35,7 +35,7 @@ function Home() {
           <div className="max-w-3xl">
             <div className="animate-fadeInUp">
               <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium tracking-wide uppercase border border-primary/20 bg-primary/5 text-primary mb-8">
-                <Sparkles className="w-3 h-3" />
+                <Sparkle size={12} />
                 AI-Powered Video Creation
               </span>
             </div>
@@ -56,14 +56,14 @@ function Home() {
                 className={buttonVariants({ size: "lg" }) + " gap-2 font-heading font-semibold"}
               >
                 Start Creating
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight size={16} />
               </Link>
               <Link
                 to="/sign-in"
                 search={{ redirect: "/dashboard/studio" }}
                 className={buttonVariants({ variant: "outline", size: "lg" }) + " gap-2"}
               >
-                <Play className="w-4 h-4" />
+                <Play size={16} />
                 Sign In
               </Link>
             </div>
@@ -82,19 +82,19 @@ function Home() {
           <div className="grid md:grid-cols-3 gap-8">
             {[
               {
-                icon: Upload,
+                icon: UploadSimple,
                 step: "01",
                 title: "Upload & Describe",
                 desc: "Drop in your product images and tell the AI what kind of promo you want — tone, audience, platform.",
               },
               {
-                icon: MessageSquare,
+                icon: ChatCircle,
                 step: "02",
                 title: "Refine the Storyboard",
                 desc: "Chat with AI to iterate on shots, camera movements, transitions, and timing until it's right.",
               },
               {
-                icon: Film,
+                icon: FilmStrip,
                 step: "03",
                 title: "Generate & Export",
                 desc: "Hit generate. Each shot becomes a cinematic video clip, ready to stitch together and publish.",
@@ -106,7 +106,7 @@ function Home() {
               >
                 <div className="flex items-center gap-4 mb-4">
                   <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary transition-colors group-hover:bg-primary/15">
-                    <item.icon className="w-5 h-5" />
+                    <item.icon size={20} />
                   </div>
                   <span className="font-mono text-xs text-muted-foreground">{item.step}</span>
                 </div>
@@ -131,11 +131,11 @@ function Home() {
               <div className="space-y-4">
                 {[
                   { icon: Camera, text: "Cinematic camera presets — zoom, pan, orbit, dolly" },
-                  { icon: Clapperboard, text: "AI storyboard with shot-by-shot breakdown" },
-                  { icon: Sparkles, text: "Powered by Gemini + Seedance for pro results" },
+                  { icon: FilmSlate, text: "AI storyboard with shot-by-shot breakdown" },
+                  { icon: Sparkle, text: "Powered by Gemini + Seedance for pro results" },
                 ].map((f) => (
                   <div key={f.text} className="flex items-start gap-3">
-                    <f.icon className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
+                    <f.icon size={16} className="text-primary mt-0.5 flex-shrink-0" />
                     <span className="text-sm text-foreground/80">{f.text}</span>
                   </div>
                 ))}
@@ -151,7 +151,7 @@ function Home() {
                     className="flex items-center gap-4 p-3 rounded-lg bg-background/50 border border-border/30"
                   >
                     <div className="w-16 h-10 rounded bg-primary/8 flex items-center justify-center">
-                      <Play className="w-4 h-4 text-primary/40" />
+                      <Play size={16} className="text-primary/40" />
                     </div>
                     <div className="flex-1 space-y-1.5">
                       <div className="h-2 bg-foreground/8 rounded-full w-3/4"></div>
@@ -182,7 +182,7 @@ function Home() {
               className={buttonVariants({ size: "lg" }) + " gap-2 font-heading font-semibold"}
             >
               Get Started Free
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight size={16} />
             </Link>
           </div>
         </section>

@@ -1,11 +1,11 @@
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { updateUserProfileFn, deleteUserAccountFn } from "~/fn/storage";
-import { authClient } from "~/lib/auth-client";
+import { useSession } from "~/hooks/useDevSession";
 import { useNavigate } from "@tanstack/react-router";
 
 export function useUpdateUserProfile() {
-  const { refetch: refetchSession } = authClient.useSession();
+  const { refetch: refetchSession } = useSession();
 
   return useMutation({
     mutationFn: updateUserProfileFn,

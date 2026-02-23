@@ -1,13 +1,9 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { authClient } from "~/lib/auth-client";
+import { useSession } from "~/hooks/useDevSession";
 import { ModeToggle } from "./mode-toggle";
 import { Button, buttonVariants } from "./ui/button";
-import {
-  LogOut,
-  Settings,
-  Video,
-  LayoutDashboard,
-} from "lucide-react";
+import { SignOut, GearSix, VideoCamera, SquaresFour, List } from "@phosphor-icons/react";
 import { UserAvatar } from "./UserAvatar";
 import {
   DropdownMenu,
@@ -21,23 +17,22 @@ import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet";
 import { useState } from "react";
 import * as React from "react";
 import { cn } from "~/lib/utils";
-import { Menu } from "lucide-react";
 
 const navItems = [
   {
     title: "Dashboard",
     href: "/dashboard",
-    icon: LayoutDashboard,
+    icon: SquaresFour,
   },
   {
     title: "Settings",
     href: "/dashboard/settings",
-    icon: Settings,
+    icon: GearSix,
   },
 ];
 
 export function Header() {
-  const { data: session, isPending } = authClient.useSession();
+  const { data: session, isPending } = useSession();
   const routerState = useRouterState();
   const currentPath = routerState.location.pathname;
   const navigate = useNavigate();
@@ -55,7 +50,7 @@ export function Header() {
         <div className="mr-4 flex gap-16">
           <Link to="/" className="mr-6 flex items-center space-x-2 group">
             <div className="relative shrink-0">
-              <Video className="h-5 w-5 text-primary transition-transform group-hover:scale-110" />
+              <VideoCamera size={20} className="text-primary transition-transform group-hover:scale-110" />
               <div className="absolute inset-0 bg-primary/20 rounded-full blur-sm opacity-0 group-hover:opacity-100 transition-opacity"></div>
             </div>
             <span className="hidden font-heading font-bold text-sm sm:inline-block text-foreground whitespace-nowrap leading-none tracking-tight">
@@ -73,8 +68,9 @@ export function Header() {
                     : "text-foreground/70 hover:text-foreground"
                 }`}
               >
-                <LayoutDashboard
-                  className={`h-4 w-4 relative z-10 transition-transform ${
+                <SquaresFour
+                  size={16}
+                  className={`relative z-10 transition-transform ${
                     currentPath.startsWith("/dashboard")
                       ? "scale-110"
                       : "group-hover:scale-110"
@@ -101,7 +97,7 @@ export function Header() {
                 variant="ghost"
                 className="mr-2 px-0 text-base hover:bg-transparent focus-visible:bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 md:hidden"
               >
-                <Menu className="h-5 w-5" />
+                <List size={20} />
                 <span className="sr-only">Toggle Menu</span>
               </Button>
             </SheetTrigger>
@@ -115,7 +111,7 @@ export function Header() {
                   className="flex items-center space-x-2 mb-8"
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  <Video className="h-6 w-6 text-primary shrink-0" />
+                  <VideoCamera size={24} className="text-primary shrink-0" />
                   <span className="font-heading font-bold text-base text-foreground whitespace-nowrap leading-none tracking-tight">
                     Ship<span className="text-primary">Promo</span>
                   </span>
@@ -187,12 +183,12 @@ export function Header() {
                     <DropdownMenuSeparator />
                     <DropdownMenuItem asChild>
                       <Link to="/dashboard/settings">
-                        <Settings className="mr-2 h-4 w-4" />
+                        <GearSix size={16} className="mr-2" />
                         <span>Settings</span>
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={handleSignOut}>
-                      <LogOut className="mr-2 h-4 w-4" />
+                      <SignOut size={16} className="mr-2" />
                       <span>Log out</span>
                     </DropdownMenuItem>
                   </DropdownMenuContent>

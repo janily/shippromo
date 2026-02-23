@@ -1,8 +1,11 @@
 import { auth } from "~/utils/auth";
 import { createMiddleware } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
+import { isAuthBypassed, devUserId } from "~/config/devAuth";
 
 async function getAuthenticatedUserId(): Promise<string> {
+  if (isAuthBypassed) return devUserId;
+
   const request = getRequest();
 
   if (!request?.headers) {

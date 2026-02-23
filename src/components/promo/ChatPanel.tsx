@@ -2,14 +2,15 @@ import { useEffect, useRef } from "react";
 import type { ChatMessage as ChatMessageType, UploadedImage } from "~/types/promo";
 import { ChatMessage } from "./ChatMessage";
 import { ChatInput } from "./ChatInput";
-import { MessageSquare } from "lucide-react";
+import { ChatCircle } from "@phosphor-icons/react";
 
 interface ChatPanelProps {
   messages: ChatMessageType[];
   streamingContent: string;
   isStreaming: boolean;
   isUploading: boolean;
-  onSend: (content: string, images?: Array<{ r2Key: string }>) => void;
+  hasImages: boolean;
+  onSend: (content: string, images?: UploadedImage[]) => void;
   onUploadImages: (files: File[]) => Promise<UploadedImage[]>;
   onStop: () => void;
 }
@@ -19,6 +20,7 @@ export function ChatPanel({
   streamingContent,
   isStreaming,
   isUploading,
+  hasImages,
   onSend,
   onUploadImages,
   onStop,
@@ -38,8 +40,8 @@ export function ChatPanel({
       <div ref={scrollRef} className="flex-1 overflow-y-auto py-4">
         {messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-muted-foreground gap-3">
-            <MessageSquare className="w-10 h-10 opacity-40" />
-            <p className="text-sm">Describe your product to start creating promo videos</p>
+            <ChatCircle size={40} className="opacity-40" />
+            <p className="text-sm">Upload your product images to get started</p>
           </div>
         ) : (
           <>
@@ -71,6 +73,7 @@ export function ChatPanel({
         onUploadImages={onUploadImages}
         isStreaming={isStreaming}
         isUploading={isUploading}
+        hasImages={hasImages}
         onStop={onStop}
       />
     </div>

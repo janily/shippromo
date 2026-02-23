@@ -5,9 +5,11 @@ export const privateEnv = {
   // Better Auth
   BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET!,
 
-  // File Storage (R2/S3)
-  R2_ACCESS_KEY_ID: process.env.R2_ACCESS_KEY_ID!,
-  R2_SECRET_ACCESS_KEY: process.env.R2_SECRET_ACCESS_KEY!,
+  // File Storage (Tencent COS)
+  COS_SECRET_ID: process.env.COS_SECRET_ID!,
+  COS_SECRET_KEY: process.env.COS_SECRET_KEY!,
+  COS_BUCKET: process.env.COS_BUCKET!,
+  COS_REGION: process.env.COS_REGION!,
 
   // Google OAuth
   GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID!,

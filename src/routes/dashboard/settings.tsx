@@ -6,7 +6,7 @@ import { uploadImageWithPresignedUrl } from "~/utils/storage/helpers";
 import { toast } from "sonner";
 import { useState, useCallback, useEffect } from "react";
 import { useDropzone } from "react-dropzone";
-import { authClient } from "~/lib/auth-client";
+import { useSession } from "~/hooks/useDevSession";
 import { useUserAvatar } from "~/hooks/useUserAvatar";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
@@ -34,7 +34,7 @@ import {
   FormLabel,
   FormMessage,
 } from "~/components/ui/form";
-import { Upload, User, Home, Trash2, AlertTriangle } from "lucide-react";
+import { UploadSimple, UserCircle, House, Trash, Warning } from "@phosphor-icons/react";
 import { assertAuthenticatedFn } from "~/fn/guards";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -54,7 +54,7 @@ const accountDeletionSchema = z.object({
 type AccountDeletionFormData = z.infer<typeof accountDeletionSchema>;
 
 function AccountDeletionSettings() {
-  const { data: session } = authClient.useSession();
+  const { data: session } = useSession();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const deleteAccountMutation = useDeleteUserAccount();
 
@@ -76,7 +76,7 @@ function AccountDeletionSettings() {
       <Panel className="border-red-500/30 bg-red-500/5">
         <PanelHeader>
           <PanelTitle className="flex items-center gap-2 text-red-600 dark:text-red-400">
-            <AlertTriangle className="h-5 w-5" />
+            <Warning size={20} />
             Danger Zone
           </PanelTitle>
         </PanelHeader>
@@ -87,7 +87,7 @@ function AccountDeletionSettings() {
               Permanently delete your account and all associated data. This action cannot be undone.
             </p>
             <Button variant="destructive" onClick={() => setIsDialogOpen(true)} className="flex items-center gap-2">
-              <Trash2 className="h-4 w-4" />
+              <Trash size={16} />
               Delete Account
             </Button>
           </div>
@@ -98,7 +98,7 @@ function AccountDeletionSettings() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-red-600 dark:text-red-400">
-              <AlertTriangle className="h-5 w-5" />
+              <Warning size={20} />
               Confirm Account Deletion
             </DialogTitle>
             <DialogDescription className="text-left">
@@ -123,7 +123,7 @@ function AccountDeletionSettings() {
               />
               <DialogFooter className="flex gap-3 sm:justify-start">
                 <Button type="submit" variant="destructive" disabled={deleteAccountMutation.isPending || !form.formState.isValid}>
-                  <Trash2 className="h-4 w-4 mr-2" />
+                  <Trash size={16} className="mr-2" />
                   {deleteAccountMutation.isPending ? "Deleting..." : "Delete My Account"}
                 </Button>
                 <Button type="button" variant="outline" onClick={() => { setIsDialogOpen(false); form.reset(); }} disabled={deleteAccountMutation.isPending}>
@@ -145,7 +145,7 @@ const profileSettingsSchema = z.object({
 type ProfileSettingsFormData = z.infer<typeof profileSettingsSchema>;
 
 function ProfileSettings() {
-  const { data: session } = authClient.useSession();
+  const { data: session } = useSession();
   const [isUploading, setIsUploading] = useState(false);
   const { avatarUrl } = useUserAvatar();
   const updateProfileMutation = useUpdateUserProfile();
@@ -191,7 +191,7 @@ function ProfileSettings() {
     <Panel>
       <PanelHeader>
         <PanelTitle className="flex items-center gap-2">
-          <User className="h-5 w-5" />
+          <UserCircle size={20} />
           Profile Settings
         </PanelTitle>
       </PanelHeader>
@@ -203,7 +203,7 @@ function ProfileSettings() {
               <input {...getInputProps()} disabled={isUploading} />
               <UserAvatar imageKey={session?.user?.image || null} name={session?.user?.name || null} email={session?.user?.email || null} size="xl" />
               <div className={`absolute inset-0 bg-black/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-200 ${isUploading ? "opacity-100" : ""}`}>
-                {isUploading ? <div className="animate-spin rounded-full h-6 w-6 border-2 border-white border-t-transparent"></div> : <Upload className="h-5 w-5 text-white" />}
+                {isUploading ? <div className="animate-spin rounded-full h-6 w-6 border-2 border-white border-t-transparent"></div> : <UploadSimple size={20} className="text-white" />}
               </div>
             </div>
             <p className="text-xs text-muted-foreground text-center">Click to upload<br />PNG, JPG, GIF up to 5MB</p>
@@ -235,7 +235,7 @@ function ProfileSettings() {
 function SettingsPage() {
   return (
     <Page>
-      <AppBreadcrumb items={[{ label: "Dashboard", href: "/dashboard", icon: Home }, { label: "Settings" }]} />
+      <AppBreadcrumb items={[{ label: "Dashboard", href: "/dashboard", icon: House }, { label: "Settings" }]} />
       <div className="max-w-2xl mx-auto mt-8 space-y-8">
         <ProfileSettings />
         <AccountDeletionSettings />

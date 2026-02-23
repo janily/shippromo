@@ -41,10 +41,12 @@ export const generateVideoFn = createServerFn({ method: "POST" })
     z.object({
       prompt: z.string(),
       imageR2Key: z.string(),
-      duration: z.number().min(2).max(12).optional(),
+      duration: z.number().min(2).max(15).optional(),
       aspectRatio: z.string().optional(),
       resolution: z.string().optional(),
       cameraFixed: z.boolean().optional(),
+      generateAudio: z.boolean().optional(),
+      seedanceVersion: z.enum(["1.5", "2.0"]).optional(),
     })
   )
   .handler(async ({ data }) => {
@@ -58,6 +60,8 @@ export const generateVideoFn = createServerFn({ method: "POST" })
       aspectRatio: data.aspectRatio,
       resolution: data.resolution,
       cameraFixed: data.cameraFixed,
+      generateAudio: data.generateAudio,
+      seedanceVersion: data.seedanceVersion,
     });
 
     return result;
@@ -65,12 +69,15 @@ export const generateVideoFn = createServerFn({ method: "POST" })
 
 // Poll video generation status
 export const checkVideoStatusFn = createServerFn({ method: "POST" })
-  .inputValidator(z.object({ requestId: z.string() }))
+  .inputValidator(z.object({
+    requestId: z.string(),
+    seedanceVersion: z.enum(["1.5", "2.0"]).optional(),
+  }))
   .handler(async ({ data }) => {
-    const status = await checkVideoStatus(data.requestId);
+    const status = await checkVideoStatus(data.requestId, data.seedanceVersion);
 
     if (status.status === "COMPLETED") {
-      const result = await getVideoResult(data.requestId);
+      const result = await getVideoResult(data.requestId, data.seedanceVersion);
       return {
         status: "completed" as const,
         videoUrl: result.videoUrl,

@@ -1,7 +1,7 @@
-import { authClient } from "~/lib/auth-client";
+import { useSession } from "~/hooks/useDevSession";
 import { useAvatarImage } from "./useAvatarImage";
 
 export function useUserAvatar() {
-  const { data: session } = authClient.useSession();
+  const { data: session } = useSession();
   return useAvatarImage(session?.user?.image || null);
 }

@@ -5,6 +5,7 @@ import type {
   Storyboard,
   VideoTask,
   UploadedImage,
+  SeedanceVersion,
 } from "~/types/promo";
 
 const STORAGE_KEY = "promo-project";
@@ -14,26 +15,37 @@ function createEmptyProject(): PromoProject {
     id: crypto.randomUUID(),
     messages: [],
     storyboard: null,
-    videoTasks: [],
+    videoTask: null,
     uploadedImages: [],
+    seedanceVersion: "1.5",
     createdAt: Date.now(),
   };
 }
 
-function loadProject(): PromoProject {
-  if (typeof window === "undefined") return createEmptyProject();
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) return JSON.parse(saved);
-  } catch {}
-  return createEmptyProject();
+function migrateProject(raw: Record<string, unknown>): PromoProject {
+  // Backward compat: old videoTasks array → videoTask: null
+  if ("videoTasks" in raw && !("videoTask" in raw)) {
+    const { videoTasks: _, ...rest } = raw;
+    raw = { ...rest, videoTask: null };
+  }
+  // Backward compat: old data missing seedanceVersion
+  if (!("seedanceVersion" in raw)) {
+    raw = { ...raw, seedanceVersion: "1.5" };
+  }
+  return raw as unknown as PromoProject;
 }
 
 export function usePromoProject() {
-  const [project, setProject] = useState<PromoProject>(loadProject);
+  const [project, setProject] = useState<PromoProject>(createEmptyProject);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) setProject(migrateProject(JSON.parse(saved)));
+    } catch {}
+  }, []);
+
+  useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(project));
   }, [project]);
 
@@ -56,21 +68,16 @@ export function usePromoProject() {
     setProject((p) => ({ ...p, storyboard: sb }));
   }, []);
 
-  const addVideoTask = useCallback((task: VideoTask) => {
-    setProject((p) => ({
-      ...p,
-      videoTasks: [...p.videoTasks, task],
-    }));
+  const setVideoTask = useCallback((task: VideoTask) => {
+    setProject((p) => ({ ...p, videoTask: task }));
   }, []);
 
   const updateVideoTask = useCallback(
     (taskId: string, updates: Partial<VideoTask>) => {
-      setProject((p) => ({
-        ...p,
-        videoTasks: p.videoTasks.map((t) =>
-          t.id === taskId ? { ...t, ...updates } : t
-        ),
-      }));
+      setProject((p) => {
+        if (!p.videoTask || p.videoTask.id !== taskId) return p;
+        return { ...p, videoTask: { ...p.videoTask, ...updates } };
+      });
     },
     []
   );
@@ -82,6 +89,10 @@ export function usePromoProject() {
     }));
   }, []);
 
+  const setSeedanceVersion = useCallback((v: SeedanceVersion) => {
+    setProject((p) => ({ ...p, seedanceVersion: v }));
+  }, []);
+
   const reset = useCallback(() => {
     setProject(createEmptyProject());
   }, []);
@@ -91,9 +102,10 @@ export function usePromoProject() {
     addMessage,
     updateLastAssistantMessage,
     setStoryboard,
-    addVideoTask,
+    setVideoTask,
     updateVideoTask,
     addImage,
+    setSeedanceVersion,
     reset,
   };
 }

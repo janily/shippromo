@@ -1,13 +1,12 @@
 import type { IStorage } from "./storage.interface";
-import { R2Storage } from "./r2";
+import { CosStorage } from "./cos";
 
 let storage: IStorage | null = null;
 
-// Storage provider factory/singleton - R2 only
-export function getStorage(): { storage: IStorage; type: "r2" } {
+export function getStorage(): { storage: IStorage; type: "cos" } {
   if (!storage) {
-    storage = new R2Storage();
+    storage = new CosStorage();
   }
 
-  return { storage, type: "r2" };
+  return { storage, type: "cos" };
 }
