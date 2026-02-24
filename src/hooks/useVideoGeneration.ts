@@ -1,6 +1,7 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { generateVideoFn, checkVideoStatusFn } from "~/fn/promo";
 import type { VideoTask } from "~/types/promo";
+import { toast } from "sonner";
 
 const POLL_INTERVAL = 3000;
 
@@ -22,15 +23,25 @@ export function useVideoGeneration(options: UseVideoGenerationOptions) {
   const [isGenerating, setIsGenerating] = useState(false);
   const pollTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  const stopPolling = useCallback(() => {
+    if (!pollTimer.current) return;
+    clearInterval(pollTimer.current);
+    pollTimer.current = null;
+  }, []);
+
   useEffect(() => {
     return () => {
-      if (pollTimer.current) clearInterval(pollTimer.current);
+      stopPolling();
     };
-  }, []);
+  }, [stopPolling]);
 
   const pollStatus = useCallback(
     (taskId: string, requestId: string, seedanceVersion?: "1.5" | "2.0") => {
-      const timer = setInterval(async () => {
+      let isChecking = false;
+
+      const checkOnce = async () => {
+        if (isChecking) return;
+        isChecking = true;
         try {
           const result = await checkVideoStatusFn({ data: { requestId, seedanceVersion } });
 
@@ -40,17 +51,17 @@ export function useVideoGeneration(options: UseVideoGenerationOptions) {
               videoUrl: result.videoUrl,
               seed: result.seed,
             });
-            clearInterval(timer);
-            pollTimer.current = null;
+            stopPolling();
             setIsGenerating(false);
+            toast.success("Promo video is ready");
           } else if (result.status === "failed") {
             updateVideoTask(taskId, {
               status: "failed",
               error: "Video generation failed",
             });
-            clearInterval(timer);
-            pollTimer.current = null;
+            stopPolling();
             setIsGenerating(false);
+            toast.error("Video generation failed");
           } else {
             updateVideoTask(taskId, {
               status: result.status,
@@ -62,19 +73,29 @@ export function useVideoGeneration(options: UseVideoGenerationOptions) {
             status: "failed",
             error: "Failed to check status",
           });
-          clearInterval(timer);
-          pollTimer.current = null;
+          stopPolling();
           setIsGenerating(false);
+          toast.error("Failed to check generation status");
+        } finally {
+          isChecking = false;
         }
-      }, POLL_INTERVAL);
+      };
 
+      const timer = setInterval(() => {
+        void checkOnce();
+      }, POLL_INTERVAL);
       pollTimer.current = timer;
+      void checkOnce();
     },
-    [updateVideoTask]
+    [stopPolling, updateVideoTask]
   );
 
   const generateVideo = useCallback(
     async (params: GenerateVideoParams) => {
+      if (isGenerating) return;
+
+      stopPolling();
+
       const taskId = crypto.randomUUID();
       const task: VideoTask = {
         id: taskId,
@@ -101,16 +122,19 @@ export function useVideoGeneration(options: UseVideoGenerationOptions) {
           falRequestId: result.requestId,
         });
 
+        toast.info("Video generation started. This usually takes under 90 seconds.");
         pollStatus(taskId, result.requestId, params.seedanceVersion);
       } catch (err) {
+        stopPolling();
         updateVideoTask(taskId, {
           status: "failed",
           error: err instanceof Error ? err.message : "Submit failed",
         });
         setIsGenerating(false);
+        toast.error(err instanceof Error ? err.message : "Failed to start generation");
       }
     },
-    [setVideoTask, updateVideoTask, pollStatus]
+    [isGenerating, setVideoTask, stopPolling, updateVideoTask, pollStatus]
   );
 
   return {

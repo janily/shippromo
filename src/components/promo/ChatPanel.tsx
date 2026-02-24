@@ -2,7 +2,8 @@ import { useEffect, useRef } from "react";
 import type { ChatMessage as ChatMessageType, UploadedImage } from "~/types/promo";
 import { ChatMessage } from "./ChatMessage";
 import { ChatInput } from "./ChatInput";
-import { ChatCircle } from "@phosphor-icons/react";
+import { Sparkle } from "@phosphor-icons/react";
+import { ImageThumbnail } from "./ImageThumbnail";
 
 interface ChatPanelProps {
   messages: ChatMessageType[];
@@ -10,6 +11,8 @@ interface ChatPanelProps {
   isStreaming: boolean;
   isUploading: boolean;
   hasImages: boolean;
+  autoAttachFirstMessageImages: boolean;
+  uploadedImages: UploadedImage[];
   onSend: (content: string, images?: UploadedImage[]) => void;
   onUploadImages: (files: File[]) => Promise<UploadedImage[]>;
   onStop: () => void;
@@ -21,6 +24,8 @@ export function ChatPanel({
   isStreaming,
   isUploading,
   hasImages,
+  autoAttachFirstMessageImages,
+  uploadedImages,
   onSend,
   onUploadImages,
   onStop,
@@ -39,9 +44,37 @@ export function ChatPanel({
       {/* Messages */}
       <div ref={scrollRef} className="flex-1 overflow-y-auto py-4">
         {messages.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full text-muted-foreground gap-3">
-            <ChatCircle size={40} className="opacity-40" />
-            <p className="text-sm">Upload your product images to get started</p>
+          <div className="flex h-full items-center justify-center px-4">
+            <div className="w-full max-w-lg rounded-xl border border-white/10 bg-white/5 p-5 text-sm text-muted-foreground">
+              <div className="mb-3 flex items-center gap-2 text-foreground">
+                <Sparkle size={18} className="text-primary" />
+                <span className="font-heading font-semibold">Start your promo brief</span>
+              </div>
+              {hasImages ? (
+                <>
+                  <p className="text-foreground">
+                    Screenshots are ready. Add one concise brief and generate storyboard.
+                  </p>
+                  <div className="mt-3 flex items-center gap-2 overflow-x-auto pb-1">
+                    {uploadedImages.slice(0, 4).map((img) => (
+                      <ImageThumbnail key={img.id} image={img} />
+                    ))}
+                    {uploadedImages.length > 4 && (
+                      <div className="flex h-16 w-16 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-xs text-muted-foreground">
+                        +{uploadedImages.length - 4}
+                      </div>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p>Upload product screenshots to begin.</p>
+                  <p className="mt-2 text-xs">
+                    A good start is 2-4 key screens: landing, core workflow, and outcome.
+                  </p>
+                </>
+              )}
+            </div>
           </div>
         ) : (
           <>
@@ -74,6 +107,7 @@ export function ChatPanel({
         isStreaming={isStreaming}
         isUploading={isUploading}
         hasImages={hasImages}
+        autoAttachFirstMessageImages={autoAttachFirstMessageImages}
         onStop={onStop}
       />
     </div>

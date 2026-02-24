@@ -11,6 +11,7 @@ interface ChatInputProps {
   isStreaming: boolean;
   isUploading: boolean;
   hasImages: boolean;
+  autoAttachFirstMessageImages: boolean;
   onStop: () => void;
 }
 
@@ -20,6 +21,7 @@ export function ChatInput({
   isStreaming,
   isUploading,
   hasImages,
+  autoAttachFirstMessageImages,
   onStop,
 }: ChatInputProps) {
   const [input, setInput] = useState("");
@@ -46,8 +48,14 @@ export function ChatInput({
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
 
-    const uploaded = await onUploadImages(files);
-    setPendingImages((prev) => [...prev, ...uploaded]);
+    try {
+      const uploaded = await onUploadImages(files);
+      if (uploaded.length > 0) {
+        setPendingImages((prev) => [...prev, ...uploaded]);
+      }
+    } catch {
+      // Upload hook handles user-facing errors.
+    }
 
     // Reset file input
     if (fileInputRef.current) fileInputRef.current.value = "";
@@ -56,9 +64,42 @@ export function ChatInput({
   const removePendingImage = (id: string) => {
     setPendingImages((prev) => prev.filter((img) => img.id !== id));
   };
+  const helperText = autoAttachFirstMessageImages
+    ? "First message will auto-attach uploaded screenshots."
+    : hasImages
+      ? "Enter to send, Shift+Enter for a new line."
+      : undefined;
 
   return (
     <div className="border-t border-white/10 p-4">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        className="hidden"
+        onChange={handleFileChange}
+      />
+
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <p className="text-xs text-muted-foreground">
+          {hasImages
+            ? "Optional: refine tone, audience, or campaign channel."
+            : "Upload screenshots first to begin."}
+        </p>
+        <Button
+          type="button"
+          variant={hasImages ? "outline" : "default"}
+          size="sm"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={isUploading}
+          className="shrink-0 gap-1.5"
+        >
+          <ImageSquare size={14} />
+          {isUploading ? "Uploading..." : hasImages ? "Add Shots" : "Upload Shots"}
+        </Button>
+      </div>
+
       {pendingImages.length > 0 && (
         <div className="flex flex-wrap gap-2 mb-3">
           {pendingImages.map((img) => (
@@ -72,32 +113,15 @@ export function ChatInput({
       )}
 
       <div className="flex gap-2 items-end">
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          multiple
-          className="hidden"
-          onChange={handleFileChange}
-        />
-
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          onClick={() => fileInputRef.current?.click()}
-          disabled={isUploading}
-          aria-label="Attach images"
-          className="flex-shrink-0"
-        >
-          <ImageSquare size={20} />
-        </Button>
-
         <Textarea
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder={hasImages ? "Describe your product and promo vision..." : "Upload product images first, or type to start..."}
+          placeholder={
+            hasImages
+              ? "Add a brief direction (optional)..."
+              : "Upload screenshots first..."
+          }
           className="min-h-[44px] max-h-[160px] resize-none"
           rows={1}
         />
@@ -126,6 +150,10 @@ export function ChatInput({
           </Button>
         )}
       </div>
+
+      {helperText && (
+        <p className="mt-2 text-[11px] text-muted-foreground">{helperText}</p>
+      )}
     </div>
   );
 }

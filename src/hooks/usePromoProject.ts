@@ -65,7 +65,15 @@ export function usePromoProject() {
   }, []);
 
   const setStoryboard = useCallback((sb: Storyboard) => {
-    setProject((p) => ({ ...p, storyboard: sb }));
+    setProject((p) => ({
+      ...p,
+      storyboard: sb,
+      // A new storyboard invalidates previously completed/failed outputs.
+      videoTask:
+        p.videoTask?.status === "pending" || p.videoTask?.status === "processing"
+          ? p.videoTask
+          : null,
+    }));
   }, []);
 
   const setVideoTask = useCallback((task: VideoTask) => {

@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef } from "react";
 import type { ChatMessage, Storyboard, Shot, SeedanceVersion } from "~/types/promo";
+import { toast } from "sonner";
 
 function tryParseStoryboard(content: string, seedanceVersion: SeedanceVersion = "1.5"): Storyboard | null {
   const jsonMatch = content.match(/```json\s*([\s\S]*?)```/);
@@ -97,6 +98,7 @@ export function useChat(options: UseChatOptions) {
 
       const abortController = new AbortController();
       abortRef.current = abortController;
+      let fullContent = "";
 
       try {
         // Build messages payload for the API
@@ -120,9 +122,12 @@ export function useChat(options: UseChatOptions) {
           throw new Error(`Chat API error: ${response.status}`);
         }
 
-        const reader = response.body!.getReader();
+        if (!response.body) {
+          throw new Error("No response stream returned from chat API");
+        }
+
+        const reader = response.body.getReader();
         const decoder = new TextDecoder();
-        let fullContent = "";
         let buffer = "";
 
         while (true) {
@@ -150,17 +155,25 @@ export function useChat(options: UseChatOptions) {
         }
 
         // Finalize assistant message
-        updateLastAssistantMessage(fullContent);
+        const finalContent = fullContent.trim()
+          ? fullContent
+          : "I couldn't generate a response. Please try again.";
+        updateLastAssistantMessage(finalContent);
 
         // Try to parse storyboard from response
-        const storyboard = tryParseStoryboard(fullContent, seedanceVersion);
+        const storyboard = tryParseStoryboard(finalContent, seedanceVersion);
         if (storyboard) {
           setStoryboard(storyboard);
         }
       } catch (err: unknown) {
-        if (err instanceof Error && err.name === "AbortError") return;
+        if (err instanceof Error && err.name === "AbortError") {
+          updateLastAssistantMessage(fullContent.trim() ? fullContent : "Generation stopped.");
+          toast.info("Response generation stopped");
+          return;
+        }
         const errorContent = "Sorry, something went wrong. Please try again.";
         updateLastAssistantMessage(errorContent);
+        toast.error("Failed to generate storyboard response");
       } finally {
         setIsStreaming(false);
         setStreamingContent("");
