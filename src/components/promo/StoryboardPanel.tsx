@@ -52,7 +52,10 @@ export function StoryboardPanel({
   }
 
   return (
-    <div className="flex flex-col h-full">
+    <div
+      className="grid h-full min-h-0"
+      style={{ gridTemplateRows: "auto minmax(0, 1fr) auto" }}
+    >
       {/* Version toggle */}
       <div className="flex items-center gap-2 px-4 py-2 border-b border-white/10">
         <span className="text-xs text-muted-foreground">Seedance</span>
@@ -77,7 +80,7 @@ export function StoryboardPanel({
       </div>
 
       {/* Storyboard table */}
-      <div className="flex-1 overflow-y-auto p-4">
+      <div className="min-h-0 overflow-y-auto p-4">
         <StoryboardTable storyboard={storyboard} uploadedImages={uploadedImages} />
       </div>
 

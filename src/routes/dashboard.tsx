@@ -59,7 +59,7 @@ function DashboardLayout() {
   const [isCollapsed, setIsCollapsed] = useState(false);
 
   return (
-    <div className="flex min-h-[calc(100vh-3.5rem)] relative">
+    <div className="relative flex h-full min-h-0 overflow-hidden">
       <DashboardBackground />
 
       {/* Sidebar */}
@@ -128,7 +128,7 @@ function DashboardLayout() {
       </aside>
 
       {/* Main Content */}
-      <div className="flex-1 overflow-auto relative z-10">
+      <div className="relative z-10 flex-1 min-h-0 overflow-auto">
         <Outlet />
       </div>
     </div>

@@ -40,9 +40,12 @@ export function ChatPanel({
   }, [messages, streamingContent]);
 
   return (
-    <div className="flex flex-col h-full">
+    <div
+      className="grid h-full min-h-0"
+      style={{ gridTemplateRows: "minmax(0, 1fr) auto" }}
+    >
       {/* Messages */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto py-4">
+      <div ref={scrollRef} className="min-h-0 overflow-y-auto py-4">
         {messages.length === 0 ? (
           <div className="flex h-full items-center justify-center px-4">
             <div className="w-full max-w-lg rounded-xl border border-white/10 bg-white/5 p-5 text-sm text-muted-foreground">

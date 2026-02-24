@@ -161,9 +161,9 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         <ThemeProvider defaultTheme="system" storageKey="vite-ui-theme">
-          <div className="min-h-screen bg-background pb-20">
+          <div className="min-h-[100dvh] bg-background flex flex-col">
             <Header />
-            <main>{children}</main>
+            <main className="flex-1 min-h-0">{children}</main>
             <Footer />
           </div>
           <TanStackRouterDevtools position="bottom-right" />
